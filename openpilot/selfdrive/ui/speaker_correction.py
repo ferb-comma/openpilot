@@ -11,6 +11,10 @@ RESPONSE_HZ = [150, 168, 189, 212, 238, 267, 300, 337, 378, 424, 476, 535, 600, 
 RESPONSE_DB = [-40.1, -38.8, -36.5, -34.1, -32.3, -30.0, -27.2, -24.5, -20.8, -16.7, -14.4, -12.8, -10.4, -6.8, -3.1, -0.9, 0.2, -0.2,
                -1.5, -0.5, 1.2, 1.6, 1.4, 0.8, 0.2, -0.4, -2.3, -3.7, -1.6, 3.4, 8.3, 11.1, 13.0, 16.4, 18.9, 16.5, 10.8, 6.2]
 
+# low-mid fill: the speaker is 10-25 dB down at 250-600 Hz; lift that band, but keep its peaks under LOW_MID_PEAK
+LOW_MID_FILL_DB = 6.
+LOW_MID_PEAK = 0.35
+
 # cone excursion model: 2nd order lowpass around the speaker's resonance
 EXCURSION_HZ, EXCURSION_Q = 850., 1.5
 
@@ -88,6 +92,33 @@ def cancel_distortion(x):
   return y
 
 
+def low_mid_band(f):
+  # the part of the speaker's low-end loss worth filling: full at 250-300 Hz, nothing by 700 Hz (low vocals stay as they are)
+  return smoothstep(f, 180, 250) * (1 - smoothstep(np.log2(np.maximum(f, 1)), np.log2(300), np.log2(700)))
+
+
+def fill_low_mids(x, max_db=LOW_MID_FILL_DB):
+  # lift the band by up to max_db, less where it is already loud so the cone and the limiter aren't pushed
+  band = apply_filter(x, low_mid_band)
+  k = int(0.01 * SAMPLE_RATE)
+  env = np.lib.stride_tricks.sliding_window_view(np.pad(envelope(band), k, mode='edge'), 2 * k + 1).max(axis=1)
+  gain = np.clip(LOW_MID_PEAK / np.maximum(env, 1e-6), 1, 10 ** (max_db / 20))
+  w = np.hanning(2 * k + 1)
+  gain = np.convolve(np.pad(gain, k, mode='edge'), w / w.sum(), mode='valid')
+  below_speaker = apply_filter(x, lambda f: 1 - smoothstep(f, 110, 180))  # the speaker can't play it, it only eats headroom
+  return x - below_speaker + (gain - 1) * band
+
+
+def peak_limit(x, level=MAX_LEVEL):
+  # look-ahead: the gain is the min over +-3 ms, smoothed over +-1.5 ms, so no sample passes level
+  k = int(0.003 * SAMPLE_RATE)
+  gain = np.minimum(1, level / np.maximum(np.abs(x), 1e-9))
+  gain = np.lib.stride_tricks.sliding_window_view(np.pad(gain, k, mode='edge'), 2 * k + 1).min(axis=1)
+  k = int(0.0015 * SAMPLE_RATE)
+  w = np.hanning(2 * k + 1)
+  return x * np.convolve(np.pad(gain, k, mode='edge'), w / w.sum(), mode='valid')
+
+
 def limit(x, level=MAX_LEVEL):
   attack, release = np.exp(-1 / (0.0005 * SAMPLE_RATE)), np.exp(-1 / (0.05 * SAMPLE_RATE))
   peak = np.empty_like(x)
@@ -103,5 +134,5 @@ def limit(x, level=MAX_LEVEL):
 
 def correct(x):
   # x: float samples at the level they will be played
-  y = limit(apply_filter(x, eq_gain))
-  return np.clip(cancel_distortion(y), -0.95, 0.95)
+  y = limit(apply_filter(fill_low_mids(x), eq_gain))
+  return peak_limit(cancel_distortion(y))
