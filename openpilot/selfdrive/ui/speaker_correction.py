@@ -73,23 +73,35 @@ def harmonic_filter(h, term):
   return response
 
 
+def few_notes(e, frame=2048, hop=512):
+  # 1 when most of the cone's motion is in a few strong notes (alerts, tones), 0 on dense sound like music, where the
+  # single-note fit overcorrects (measured on 31-note multitones) and the distortion is masked anyway
+  n = len(e)
+  if n < frame:
+    return np.ones(n)
+  starts = np.arange(0, n - frame + 1, hop)
+  spec = np.abs(np.fft.rfft(np.stack([e[i:i + frame] for i in starts]) * np.hanning(frame), axis=1)) ** 2
+  top = np.sort(spec, axis=1)[:, -12:].sum(1)  # ~3 notes, each spread over a few bins by the window
+  w = smoothstep(top / np.maximum(spec.sum(1), 1e-12), 0.6, 0.85)
+  return np.interp(np.arange(n), starts + frame // 2, w)
+
+
 def cancel_distortion(x):
   e = apply_filter(x, excursion)
   a = np.maximum(envelope(e), 1e-4)
   u = np.clip(e / a, -1, 1)
   a_in = np.maximum(envelope(x), 1e-4)
   u_in = np.clip(x / a_in, -1, 1)
-  y = x.copy()
+  cone, amp = np.zeros_like(x), np.zeros_like(x)
   for h, terms in FIT['filters'].items():
     for term in terms:
       if term == 'xo':
-        s = np.tanh(a_in / FIT['eps']) * CHEBYSHEV[int(h)](u_in) * (a_in > 2e-4)
+        amp += apply_filter(np.tanh(a_in / FIT['eps']) * CHEBYSHEV[int(h)](u_in) * (a_in > 2e-4), harmonic_filter(int(h), term))
       elif term[0] == 'i':
-        s = a_in ** int(term[1]) * CHEBYSHEV[int(h)](u_in) * (a_in > 2e-4)
+        amp += apply_filter(a_in ** int(term[1]) * CHEBYSHEV[int(h)](u_in) * (a_in > 2e-4), harmonic_filter(int(h), term))
       else:
-        s = a ** int(term[1]) * CHEBYSHEV[int(h)](u) * (a > 2e-4)
-      y += apply_filter(s, harmonic_filter(int(h), term))
-  return y
+        cone += apply_filter(a ** int(term[1]) * CHEBYSHEV[int(h)](u) * (a > 2e-4), harmonic_filter(int(h), term))
+  return x + cone * few_notes(e) + amp * few_notes(x)
 
 
 def low_mid_band(f):

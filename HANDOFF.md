@@ -1,13 +1,6 @@
-# Handoff: comma four speaker, music branch (`c4-speaker-music`)
+# Handoff: comma four speaker v2 (`c4-speaker-v2`) - DEAD END, use `c4-speaker-music`
 
-**Status:** where the "sound good for music" experiments go (Shane, Nov 29 2026). Everything from the speaker work is here except the click fixes: `soundd-fade` and `soundd-sound-edges` stay separate. No PR yet. The correction is not wired into soundd yet; only the volume cap is.
-
-**Direction:** first, as close to the file as possible (`c4-speaker-correction`). Shane is now fine going further, toward "pleasant, like Apple does".
-
-**Contents:**
-- `c4-speaker-correction`: EQ, smooth limiter at 0.85, H2/H3 distortion cancellation.
-- `c4-speaker-lowmid-fill`: a dynamic 180-700 Hz fill of at most 5 dB, and a look-ahead peak limiter at 0.85. Details below.
-- `soundd-output-level`: soundd volume capped at 0.85 on comma four.
+**Result (iPhone A/B recording on unit 1, Nov 29 2026):** v2 lost to the current fix (`c4-speaker-correction`'s H2/H3 cancellation) on every alert at every volume, by 1-10 dB, was worse than no cancellation on warning/critical at low volume, and added clearly audible distortion to music (-22 to -27 dB vs -45 to -85 dB). Its tone-fitted prediction (10-28 dB less distortion) did not hold on real sounds. What it tried: EQ refit from 1/12-octave tones; harmonics 2-5 with cone (x1-x3), input (i1-i2) and crossover (xo) terms fitted on 5 levels of single tones. Single-tone fits keep failing on dense and real signals on this speaker (three models so far). Kept for the record only.
 
 **What it is:** `openpilot/selfdrive/ui/speaker_correction.py` from `c4-speaker-correction`, plus two changes.
 - `fill_low_mids()` lifts 180-700 Hz by up to `LOW_MID_FILL_DB` (5 dB, Shane: halfway between the +4 and +6 he heard).
