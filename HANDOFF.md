@@ -3,7 +3,7 @@
 **Status:** an experiment Shane liked by ear (Nov 29 2026). No PR yet, and not wired into soundd.
 
 **What it is:** `openpilot/selfdrive/ui/speaker_correction.py` from `c4-speaker-correction`, plus two changes.
-- `fill_low_mids()` lifts 180-700 Hz by up to `LOW_MID_FILL_DB` (6 dB).
+- `fill_low_mids()` lifts 180-700 Hz by up to `LOW_MID_FILL_DB` (5 dB, Shane: halfway between the +4 and +6 he heard).
   - Full lift at 250-300 Hz, tapering to nothing by 700 Hz, so low vocals stay as they are.
   - It lifts less when that band is already loud: band peak kept under `LOW_MID_PEAK` (0.35), with a ±10 ms look-ahead.
   - It also drops everything under ~150 Hz, which the speaker can't play and which only eats headroom.
@@ -19,7 +19,7 @@
 
 **Next:**
 - Record it with the iPhone to check that the fill adds no audible distortion. The speaker distorts most where the fill works.
-- Pick the amount, somewhere between +4 and +8 dB.
+- Amount: 5 dB, Shane's pick (+6 "too much", +4 a bit little).
 - Shane is now fine going past "flat" toward "pleasant, like Apple". Next tries:
   - a gentle treble tilt;
   - a small 2-4 kHz presence dip;

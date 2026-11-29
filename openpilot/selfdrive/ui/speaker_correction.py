@@ -12,7 +12,7 @@ RESPONSE_DB = [-40.1, -38.8, -36.5, -34.1, -32.3, -30.0, -27.2, -24.5, -20.8, -1
                -1.5, -0.5, 1.2, 1.6, 1.4, 0.8, 0.2, -0.4, -2.3, -3.7, -1.6, 3.4, 8.3, 11.1, 13.0, 16.4, 18.9, 16.5, 10.8, 6.2]
 
 # low-mid fill: the speaker is 10-25 dB down at 250-600 Hz; lift that band, but keep its peaks under LOW_MID_PEAK
-LOW_MID_FILL_DB = 6.
+LOW_MID_FILL_DB = 5.
 LOW_MID_PEAK = 0.35
 
 # cone excursion model: 2nd order lowpass around the speaker's resonance
