@@ -26,7 +26,7 @@
 
 **Next:**
 - Record it with the iPhone to check that the fill adds no audible distortion. The speaker distorts most where the fill works.
-- Amount: 5 dB, Shane's pick (+6 "too much", +4 a bit little).
+- Amount: 5 dB, Shane's pick: halfway between the +4 and +6 he heard (+6 "too much").
 - Next tries, toward "pleasant":
   - a gentle treble tilt;
   - a vocal presence boost at 1.5-4 kHz (Shane: "all vocals sound like they need a vocal boost"). It's the safest band to boost: 2-4% THD, above the cone resonance so little excursion, and stop before the 5-9 kHz housing peak;
