@@ -103,7 +103,12 @@ class Soundd:
         assert wavefile.getframerate() == SAMPLE_RATE
 
         length = wavefile.getnframes()
-        self.loaded_sounds[sound] = np.frombuffer(wavefile.readframes(length), dtype=np.int16).astype(np.float32) / (2**16/2)
+        data = np.frombuffer(wavefile.readframes(length), dtype=np.int16).astype(np.float32) / (2**16/2)
+        # a sound that starts or ends above silence clicks, and a looping one clicks on every loop
+        fade_in, fade_out = SAMPLE_RATE // 500, SAMPLE_RATE // 200
+        data[:fade_in] *= np.linspace(0, 1, fade_in)
+        data[-fade_out:] *= np.linspace(1, 0, fade_out)
+        self.loaded_sounds[sound] = data
 
   def get_sound_data(self, frames): # get "frames" worth of data from the current alert sound, looping when required
 
