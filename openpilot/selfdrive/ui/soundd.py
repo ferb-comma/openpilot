@@ -21,6 +21,7 @@ MIN_VOLUME = 0.1
 ALERT_RAMP_TIME = 4 # seconds to ramp critical alerts to max volume
 ALERT_MAX_TIME = 8 # seconds before critical alerts switch to the max sound
 SELFDRIVE_STATE_TIMEOUT = 5 # 5 seconds
+FADE_FRAMES = SAMPLE_RATE // 100 # 10 ms fade when a sound is cut off
 FILTER_DT = 1. / (micd.SAMPLE_RATE / micd.FFT_SAMPLES)
 
 AMBIENT_DB = 22 # DB where MIN_VOLUME is applied
@@ -87,6 +88,7 @@ class Soundd:
 
     self.selfdrive_timeout_alert = False
     self.pending_stop = False
+    self.fade_out: np.ndarray | None = None
 
     self.spl_filter_weighted = FirstOrderFilter(0, 2.5, FILTER_DT, initialized=False)
 
@@ -130,7 +132,26 @@ class Soundd:
           self.pending_stop = False
           break
 
-    return ret * self.current_volume
+    ret *= self.current_volume
+
+    # the cut-off sound's ramp down plays over the start of the new one
+    if self.fade_out is not None:
+      n = min(frames, len(self.fade_out))
+      ret[:n] += self.fade_out[:n]
+      self.fade_out = self.fade_out[n:] if n < len(self.fade_out) else None
+
+    return ret
+
+  def start_fade_out(self):
+    # stopping a sound mid waveform is a click, so ramp down the next few ms of it instead
+    if self.current_alert == AudibleAlert.none:
+      return
+    sound_data = self.loaded_sounds[self.current_sound]
+    num_loops = sound_list[self.current_alert][1]
+    if num_loops is not None and self.current_sound_frame >= num_loops * len(sound_data):
+      return
+    idx = (self.current_sound_frame + np.arange(FADE_FRAMES)) % len(sound_data)
+    self.fade_out = sound_data[idx] * np.linspace(1, 0, FADE_FRAMES, dtype=np.float32) * self.current_volume
 
   def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
     if status:
@@ -144,6 +165,7 @@ class Soundd:
       if current_alert_played_once:
         self.pending_stop = True
       else:
+        self.start_fade_out()
         self.current_alert = AudibleAlert.none
         self.current_sound_frame = 0
       return
@@ -152,6 +174,7 @@ class Soundd:
       if new_alert in critical_max_sounds:
         self.ramp_start_volume = self.current_volume
         self.ramp_start_time = time.monotonic()
+      self.start_fade_out()
       self.current_alert = new_alert
       self.current_sound = new_alert
       self.current_sound_frame = 0
@@ -206,6 +229,7 @@ class Soundd:
           self.current_volume = max(self.current_volume, ramp_vol)
           max_sound = critical_max_sounds[self.current_alert]
           if elapsed >= ALERT_MAX_TIME and self.current_sound != max_sound:
+            self.start_fade_out()
             self.current_sound = max_sound
             self.current_sound_frame = 0
 
