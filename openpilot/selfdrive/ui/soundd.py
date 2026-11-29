@@ -13,6 +13,7 @@ from openpilot.common.swaglog import cloudlog
 
 from openpilot.system import micd
 from openpilot.common.hardware import HARDWARE
+from openpilot.selfdrive.ui import speaker_eq
 
 SAMPLE_RATE = 48000
 SAMPLE_BUFFER = 4096 # (approx 100ms)
@@ -103,7 +104,10 @@ class Soundd:
         assert wavefile.getframerate() == SAMPLE_RATE
 
         length = wavefile.getnframes()
-        self.loaded_sounds[sound] = np.frombuffer(wavefile.readframes(length), dtype=np.int16).astype(np.float32) / (2**16/2)
+        data = np.frombuffer(wavefile.readframes(length), dtype=np.int16).astype(np.float32) / (2**16/2)
+        if HARDWARE.get_device_type() == "mici":
+          data = speaker_eq.apply(data)
+        self.loaded_sounds[sound] = data
 
   def get_sound_data(self, frames): # get "frames" worth of data from the current alert sound, looping when required
 
