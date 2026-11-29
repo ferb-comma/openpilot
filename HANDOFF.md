@@ -1,6 +1,13 @@
-# Handoff: comma four speaker, low-mid fill (`c4-speaker-lowmid-fill`)
+# Handoff: comma four speaker, music branch (`c4-speaker-music`)
 
-**Status:** an experiment Shane liked by ear (Nov 29 2026). No PR yet, and not wired into soundd.
+**Status:** where the "sound good for music" experiments go (Shane, Nov 29 2026). Everything from the speaker work is here except the click fixes: `soundd-fade` and `soundd-sound-edges` stay separate. No PR yet. The correction is not wired into soundd yet; only the volume cap is.
+
+**Direction:** first, as close to the file as possible (`c4-speaker-correction`). Shane is now fine going further, toward "pleasant, like Apple does".
+
+**Contents:**
+- `c4-speaker-correction`: EQ, smooth limiter at 0.85, H2/H3 distortion cancellation.
+- `c4-speaker-lowmid-fill`: a dynamic 180-700 Hz fill of at most 5 dB, and a look-ahead peak limiter at 0.85. Details below.
+- `soundd-output-level`: soundd volume capped at 0.85 on comma four.
 
 **What it is:** `openpilot/selfdrive/ui/speaker_correction.py` from `c4-speaker-correction`, plus two changes.
 - `fill_low_mids()` lifts 180-700 Hz by up to `LOW_MID_FILL_DB` (5 dB, Shane: halfway between the +4 and +6 he heard).
@@ -20,9 +27,9 @@
 **Next:**
 - Record it with the iPhone to check that the fill adds no audible distortion. The speaker distorts most where the fill works.
 - Amount: 5 dB, Shane's pick (+6 "too much", +4 a bit little).
-- Shane is now fine going past "flat" toward "pleasant, like Apple". Next tries:
+- Next tries, toward "pleasant":
   - a gentle treble tilt;
-  - a small 2-4 kHz presence dip;
+  - a vocal presence boost at 1.5-4 kHz (Shane: "all vocals sound like they need a vocal boost"). It's the safest band to boost: 2-4% THD, above the cone resonance so little excursion, and stop before the 5-9 kHz housing peak;
   - more fill at low volume than at high (loudness compensation).
 - soundd integration: the distortion part depends on final level, so precompute each sound at a few volume steps.
 - `limit()` is a per-sample Python loop: ~140 s per 20 s of audio on the device. Vectorize it like `peak_limit()` before running anything at soundd startup.

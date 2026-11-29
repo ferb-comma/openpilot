@@ -31,6 +31,9 @@ if HARDWARE.get_device_type() == "tizi":
   AMBIENT_DB = 30
   VOLUME_BASE = 10
 
+# the comma four speaker amp hard clips at full scale
+MAX_OUTPUT_VOLUME = 0.85 if HARDWARE.get_device_type() == "mici" else 1.0
+
 AudibleAlert = log.SelfdriveState.AudibleAlert
 # internal sound keys, not AudibleAlerts
 CRITICAL_MAX = -1
@@ -130,7 +133,7 @@ class Soundd:
           self.pending_stop = False
           break
 
-    return ret * self.current_volume
+    return ret * min(self.current_volume, MAX_OUTPUT_VOLUME)
 
   def callback(self, data_out: np.ndarray, frames: int, time, status) -> None:
     if status:
