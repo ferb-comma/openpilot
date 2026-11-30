@@ -9,7 +9,7 @@ SEGNET_SIZE = (512, 384)
 # MED model
 MEDMODEL_INPUT_SIZE = (512, 256)
 MEDMODEL_YUV_SIZE = (MEDMODEL_INPUT_SIZE[0], MEDMODEL_INPUT_SIZE[1] * 3 // 2)
-MEDMODEL_CY = 47.6
+MEDMODEL_CY = 80.0
 
 medmodel_fl = 910.0
 medmodel_intrinsics = np.array([
@@ -20,12 +20,13 @@ medmodel_intrinsics = np.array([
 
 # BIG model
 BIGMODEL_INPUT_SIZE = (1024, 512)
+BIGMODEL_CY = 256 + 47.6
 BIGMODEL_YUV_SIZE = (BIGMODEL_INPUT_SIZE[0], BIGMODEL_INPUT_SIZE[1] * 3 // 2)
 
 bigmodel_fl = 910.0
 bigmodel_intrinsics = np.array([
   [bigmodel_fl,  0.0,  0.5 * BIGMODEL_INPUT_SIZE[0]],
-  [0.0,  bigmodel_fl,             256 + MEDMODEL_CY],
+  [0.0,  bigmodel_fl,                   BIGMODEL_CY],
   [0.0,  0.0,                                   1.0]])
 
 
@@ -36,7 +37,7 @@ SBIGMODEL_YUV_SIZE = (SBIGMODEL_INPUT_SIZE[0], SBIGMODEL_INPUT_SIZE[1] * 3 // 2)
 sbigmodel_fl = 455.0
 sbigmodel_intrinsics = np.array([
   [sbigmodel_fl,  0.0,  0.5 * SBIGMODEL_INPUT_SIZE[0]],
-  [0.0,  sbigmodel_fl,      0.5 * (256 + MEDMODEL_CY)],
+  [0.0,  sbigmodel_fl,            0.5 * BIGMODEL_CY],
   [0.0,  0.0,                                     1.0]])
 
 DM_INPUT_SIZE = (1440, 960)
