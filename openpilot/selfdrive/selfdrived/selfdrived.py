@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 import os
+import sys
 import time
 import threading
+import traceback
 
 import openpilot.cereal.messaging as messaging
 
@@ -577,17 +579,41 @@ class SelfdriveD:
       self.personality = self.params.get("LongitudinalPersonality", return_default=True)
       time.sleep(0.1)
 
+  def stall_thread(self, evt):
+    # logs what the main loop is waiting on when it stalls, to find the cause of selfdrivedLagging
+    main = threading.main_thread()
+    reported = 0.
+    while not evt.wait(0.02):
+      step_t = self.step_t
+      stalled = time.monotonic() - step_t
+      if stalled > 0.08 and step_t != reported:
+        reported = step_t
+        task = {}
+        for name in ('stat', 'wchan', 'syscall'):
+          try:
+            with open(f"/proc/self/task/{main.native_id}/{name}") as f:
+              task[name] = f.read().strip()
+          except OSError as e:
+            task[name] = str(e)
+        stack = traceback.format_stack(sys._current_frames()[main.ident])[-3:]
+        cloudlog.event("selfdrived stalled", stalled_ms=round(stalled * 1000), stack=stack, **task)
+
   def run(self):
     e = threading.Event()
     t = threading.Thread(target=self.params_thread, args=(e, ))
+    self.step_t = time.monotonic()
+    stall_t = threading.Thread(target=self.stall_thread, args=(e, ))
     try:
       t.start()
+      stall_t.start()
       while True:
         self.step()
         self.rk.monitor_time()
+        self.step_t = time.monotonic()
     finally:
       e.set()
       t.join()
+      stall_t.join()
 
 
 def main():
