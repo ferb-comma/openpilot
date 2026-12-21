@@ -258,10 +258,31 @@ class SoftwareLayoutMici(NavScroller):
                                                         description_icon=gui_app.texture("icons_mici/setup/factory_reset.png", 64, 64))
 
     check_update_btn = CheckUpdateButton()
+    self._install_update_btn = InstallUpdateButton()
+    self._pending_install_grow_animation = False
     self._scroller.add_widgets([
       SoftwareInfoLayoutMici(),
       check_update_btn,
-      InstallUpdateButton(),
+      self._install_update_btn,
       TargetBranchButton(check_update_btn),
       uninstall_openpilot_btn,
     ])
+
+  def _update_state(self):
+    super()._update_state()
+    if self._pending_install_grow_animation:
+      btn_right = self._install_update_btn.rect.x + self._install_update_btn.rect.width
+      visible_right = self._rect.x + self._rect.width
+      if btn_right < visible_right + 50:
+        self._pending_install_grow_animation = False
+        self._install_update_btn.trigger_grow_animation()
+
+  def hide_event(self):
+    super().hide_event()
+    self._pending_install_grow_animation = False
+
+  def scroll_to_install(self):
+    self._scroller._layout()
+    offset = (self._install_update_btn.rect.x + self._install_update_btn.rect.width / 2) - (self._rect.x + self._rect.width / 2)
+    self._scroller.scroll_to(offset, smooth=True, block_interrupt=True, block_widget_interaction=True)
+    self._pending_install_grow_animation = True

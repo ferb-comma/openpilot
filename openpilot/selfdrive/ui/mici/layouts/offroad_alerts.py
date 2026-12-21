@@ -17,7 +17,6 @@ from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.mici.widgets.button import GreyBigButton, BigPillButton
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog
 from openpilot.selfdrive.ui.mici.widgets.qr import QR
-from openpilot.common.hardware import HARDWARE
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.label import UnifiedLabel
 from openpilot.system.ui.widgets.scroller import NavScroller
@@ -323,9 +322,9 @@ class MiciOffroadAlerts(NavScroller):
                key=lambda item: (item.alert_data.severity, bool(item.alert_data.icon)), default=None)
     return item.icon if item is not None else None
 
-  def set_pairing_callback(self, callback: Callable[[], None]):
+  def set_alert_callback(self, key: str, callback: Callable[[], None]):
     for alert_item in self.alert_items:
-      if alert_item.alert_data.key == "Offroad_Pairing":
+      if alert_item.alert_data.key == key:
         alert_item.set_click_callback(callback)
 
   def _build_alerts(self):
@@ -336,7 +335,6 @@ class MiciOffroadAlerts(NavScroller):
     update_alert_data = AlertData(key="UpdateAvailable", text="", severity=-1)
     self.sorted_alerts.append(update_alert_data)
     update_alert_item = AlertItem(update_alert_data)
-    update_alert_item.set_click_callback(lambda: HARDWARE.reboot())
     self.alert_items.append(update_alert_item)
     self._scroller.add_widget(update_alert_item)
 
