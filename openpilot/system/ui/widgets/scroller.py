@@ -147,6 +147,36 @@ class _Scroller(Widget):
                                           and self.enabled and not self._scrolling_to[2] and not self.moving_items
                                           and (original_touch_valid_callback() if original_touch_valid_callback else True))
 
+    # tapping an item that is mostly off screen scrolls it into view instead of activating it
+    original_release = item._handle_mouse_release
+
+    def handle_mouse_release(mouse_pos):
+      if self._visible_fraction(item) < 0.5:
+        self._scroll_into_view(item)
+      else:
+        original_release(mouse_pos)
+    item._handle_mouse_release = handle_mouse_release
+
+  def _visible_fraction(self, item: Widget) -> float:
+    if self._horizontal:
+      start, size, view_start, view_size = item.rect.x, item.rect.width, self._rect.x, self._rect.width
+    else:
+      start, size, view_start, view_size = item.rect.y, item.rect.height, self._rect.y, self._rect.height
+    visible = min(start + size, view_start + view_size) - max(start, view_start)
+    # items bigger than the viewport only need to fill half of it
+    return max(visible, 0.0) / max(min(size, view_size), 1.0)
+
+  def _scroll_into_view(self, item: Widget):
+    if self._horizontal:
+      delta = item.rect.x + item.rect.width / 2 - (self._rect.x + self._rect.width / 2)
+      view_size = self._rect.width
+    else:
+      delta = item.rect.y + item.rect.height / 2 - (self._rect.y + self._rect.height / 2)
+      view_size = self._rect.height
+    offset = self.scroll_panel.get_offset()
+    target = float(np.clip(offset - delta, min(0.0, view_size - self._content_size), 0.0))
+    self.scroll_to(offset - target, smooth=True)
+
   def add_widgets(self, items: Sequence[Widget]) -> None:
     for item in items:
       self.add_widget(item)
